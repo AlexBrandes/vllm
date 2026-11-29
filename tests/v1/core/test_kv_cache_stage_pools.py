@@ -802,3 +802,73 @@ def test_extensible_stage_pools_defer_the_fit_check_to_warmup():
     groups = kv_cache_planning.get_global_kv_cache_groups(vllm_config, specs)
     with pytest.raises(ValueError, match="larger than the available KV cache"):
         kv_cache_planning.get_kv_cache_configs(vllm_config, specs, planning, groups)
+
+
+def test_extensible_stage_pools_rank0_with_only_pool0(monkeypatch):
+    """When rank 0 backs only pool 0 (e.g. a 2-stage split with no cross-stage
+    shadow), ExtensibleKVCache.pooled must still be True so post-warmup sizing
+    returns a byte budget rather than a block count."""
+    from vllm.v1.kv_cache_layout import KVCacheLayout
+    from vllm.v1.worker import extensible_kv_cache
+    from vllm.v1.worker.worker_base import CompilationTimes
+
+    vllm_config = _dsv41_vllm_config(262144, stage_pools=True)
+    vllm_config.parallel_config.pipeline_parallel_size = 2
+    vllm_config.cache_config.enable_extensible_kv_cache = True
+    specs = [
+        {name: spec for layer in layers for name, spec in _layer_specs(layer).items()}
+        for layers in (range(0, 20), range(20, 40))
+    ]
+    groups = kv_cache_planning.get_global_kv_cache_groups(vllm_config, specs)
+    configs = kv_cache_planning.get_kv_cache_configs(
+        vllm_config, specs, [2 << 30, 2 << 30], groups
+    )
+    scheduler_config = generate_scheduler_kv_cache_config(configs)
+
+    monkeypatch.setattr(extensible_kv_cache, "ExtensibleTensor", _FakeExtensibleTensor)
+    caches = [
+        extensible_kv_cache.ExtensibleKVCache(
+            config, torch.device("cpu"), KVCacheLayout.LBNHC
+        )
+        for config in configs
+    ]
+    assert list(caches[0].capacity_by_pool) == [0]
+    assert list(caches[1].capacity_by_pool) == [1]
+    assert caches[0].pooled
+    assert caches[1].pooled
+
+    gib = 1 << 30
+    accelerator = extensible_kv_cache.torch.accelerator
+    monkeypatch.setattr(accelerator, "synchronize", lambda *args: None)
+    monkeypatch.setattr(accelerator, "empty_cache", lambda: None)
+    monkeypatch.setattr(
+        accelerator, "get_memory_info", lambda *args: (2 * gib, 4 * gib)
+    )
+    monkeypatch.setattr(accelerator, "memory_reserved", lambda *args: gib)
+    monkeypatch.setattr(
+        extensible_kv_cache, "measure_kv_cache_bytes", lambda **kwargs: gib
+    )
+    for cache in caches:
+        monkeypatch.setattr(cache, "set_torch_memory_limit", lambda *args: None)
+
+    measured = [
+        extensible_kv_cache.measure_kv_cache_blocks(
+            cache,
+            vllm_config,
+            torch.device("cpu"),
+            init_free_memory=2 * gib,
+            requested_memory=2 * gib,
+        )
+        for cache in caches
+    ]
+    for cache, budget in zip(caches, measured):
+        expected = gib - len(cache.segment_strides) * cache.buffer.granularity
+        assert budget == expected
+
+    times = [CompilationTimes(0.0, 0.0, kv_cache_bytes=b) for b in measured]
+    num_blocks = kv_cache_planning.finalize_extensible_kv_cache(
+        vllm_config, configs, scheduler_config, times
+    )
+    sized = {0: num_blocks, **scheduler_config.pool_num_blocks}
+    assert set(sized) == {0, 1}
+    assert sized[0] > 0 and sized[1] > 0
