@@ -99,6 +99,7 @@ class ExtensibleKVCache:
         sizes = {tensor.size for tensor in tensors}
         assert len(sizes) == 1, "KV cache tensors must share one backing allocation."
         self.size = sizes.pop()
+        self._pooled = bool(kv_cache_config.pool_num_blocks)
         # Reserved blocks of each device pool this worker backs.
         self.capacity_by_pool = {
             pool_id: kv_cache_config.num_blocks_of_pool(pool_id)
@@ -134,8 +135,8 @@ class ExtensibleKVCache:
 
     @property
     def pooled(self) -> bool:
-        """Whether the cache backs pools other than pool 0."""
-        return any(self.capacity_by_pool)
+        """Whether per-PP-stage block pools are active."""
+        return self._pooled
 
     @property
     def num_committed_blocks(self) -> int:
