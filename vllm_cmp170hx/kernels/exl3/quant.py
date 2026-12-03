@@ -1685,11 +1685,13 @@ class Exl3Experts(mk.FusedMoEExpertsModular):
 
 
 def _family_device_closed_reason(family, phase: str, device, moe) -> str | None:
-    """A MOE_TC_FAMILIES family's device and model checks: the 74-SM CMP 170HX
-    the schedules were sized on, and the SwiGLU limit the family hard-codes."""
+    """A MOE_TC_FAMILIES family's device and model checks: at least the 74 SMs
+    of the CMP 170HX the schedules were sized on, and the SwiGLU limit the
+    family hard-codes. The kernels loop over their tasks by grid stride, so a
+    card with more SMs computes the same results, with untuned schedules."""
     sms = torch.cuda.get_device_properties(device).multi_processor_count
-    if sms != 74:
-        return f"{family.name} {phase} device has {sms} SMs, not 74"
+    if sms < 74:
+        return f"{family.name} {phase} device has {sms} SMs, fewer than 74"
     if moe.swiglu_limit != family.swiglu_limit:
         return (
             f"{family.name} tensor-core {phase} requires SwiGLU clipping at "
