@@ -20,7 +20,7 @@ This page pins that release rather than duplicating its scripts.
 ```bash
 git clone https://github.com/AlexBrandes/cmp170hx-inkling2-mini.git
 cd cmp170hx-inkling2-mini
-git checkout --detach 783a52b5cefff909f33c5c80ea6be42c6a61ce21
+git checkout --detach 1ee3c153de309115fd4ce55864b42d0b3916ae8f
 ./download.sh
 ./start.sh                # GPU=1 ./start.sh picks another card
 ```
@@ -42,13 +42,13 @@ curl --fail http://127.0.0.1:8000/v1/chat/completions \
 
 Stop only the recipe's container with `./stop.sh` from that checkout.
 For settings, reasoning effort and tool calls, use the
-[pinned recipe README](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/blob/783a52b5cefff909f33c5c80ea6be42c6a61ce21/README.md).
+[pinned recipe README](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/blob/1ee3c153de309115fd4ce55864b42d0b3916ae8f/README.md).
 
 ## Release identity
 
 | Component | Pin |
 | --- | --- |
-| Recipe | `783a52b5cefff909f33c5c80ea6be42c6a61ce21` |
+| Recipe | `1ee3c153de309115fd4ce55864b42d0b3916ae8f` |
 | Upstream vLLM | wheel for `a0d7356b98e929c17051bac44f5a086e4117974d` |
 | vLLM branch | `inkling2/vllm` at `5a859096f3c6de44193a4609bc5486ddfddd5eac` |
 | Plugin | `inkling2/plugin` at `9c9be42b7785aec33e703147b2f9eaa38a92a87c` |
@@ -58,8 +58,8 @@ For settings, reasoning effort and tool calls, use the
 | Context / concurrency | 524,288 tokens / up to 16 sequences |
 | Speculation / graphs | DSpark (INT4 at load), 4 draft tokens for one or two requests, 3 for more / FULL_DECODE_ONLY |
 
-The [public results](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/blob/783a52b5cefff909f33c5c80ea6be42c6a61ce21/results/2026-11-24.json)
-and [benchmark tables](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/tree/783a52b5cefff909f33c5c80ea6be42c6a61ce21#benchmarks)
+The [public results](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/blob/1ee3c153de309115fd4ce55864b42d0b3916ae8f/results/2026-11-24.json)
+and [benchmark tables](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/tree/1ee3c153de309115fd4ce55864b42d0b3916ae8f#benchmarks)
 cover three public-v1 runs, image input, needle retrieval, the 524,288-token window, and GSM8K,
 HumanEval and GPQA Diamond.
 
@@ -69,7 +69,7 @@ The engine is Apache-2.0; the standalone recipe is MIT, and the checkpoint is Ap
 sm_80 prefill attention, conv/mix, controller, routing and Humming expert kernels are ported from
 [inkling-2-mini-sm80](https://github.com/snailbrainx/inkling-2-mini-sm80) by snailbrainx, and
 the Ampere path comes from [HyperInkling](https://github.com/Pento95/HyperInkling) by Pento95.
-The recipe's [NOTICE](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/blob/783a52b5cefff909f33c5c80ea6be42c6a61ce21/NOTICE)
+The recipe's [NOTICE](https://github.com/AlexBrandes/cmp170hx-inkling2-mini/blob/1ee3c153de309115fd4ce55864b42d0b3916ae8f/NOTICE)
 credits these, upstream vLLM's Inkling 2 code, Morrowmake's vllm-sm80, Thinking Machines and the
 benchmark authors. See the [fork credits](../../README.md#credits) for CMPUnlocker, Morrowmake,
 PixelML, and the wider CMP community.
